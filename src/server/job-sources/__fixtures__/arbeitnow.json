@@ -1,0 +1,101 @@
+{
+  "data": [
+    {
+      "slug": "senior-full-stack-developer-typescript-nextjs-berlin-101785",
+      "company_name": "yannick.digital GmbH",
+      "title": "Senior Full-Stack Developer (m/w/d) - TypeScript / Next.js",
+      "description": "<p>Wir entwickeln aktuell ein neues B2B-SaaS-Produkt im Stealth Mode.</p>\n<p>Die technische Basis steht, erste zentrale Produktfunktionen sind bereits entwickelt und jetzt beginnt die f\u00fcr uns spannend",
+      "remote": true,
+      "url": "https://www.arbeitnow.com/jobs/companies/yannickdigital-gmbh/senior-full-stack-developer-typescript-nextjs-berlin-101785",
+      "tags": [
+        "Remote",
+        "Software Development"
+      ],
+      "job_types": [],
+      "location": "Berlin",
+      "created_at": 1788904839
+    },
+    {
+      "slug": "praktikum-online-marketing-media-design-content-creation-social-media-startup-kultur-berlin-79261",
+      "company_name": "Think3DDD GbR",
+      "title": "Praktikum Online Marketing & Media Design (m/w/d) - Content Creation, Social Media & Startup-Kultur",
+      "description": "<p>\ud83c\udfa8 <strong>Du suchst ein Pflichtpraktikum oder Praxissemester, in dem du deine Kreativit\u00e4t im Media Design mit strategischem Online Marketing verbinden kannst?</strong></p>\n<p>\ud83d\udcf1 <strong>M\u00f6chtest du ",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/think3ddd-gbr/praktikum-online-marketing-media-design-content-creation-social-media-startup-kultur-berlin-79261",
+      "tags": [
+        "Marketing and Communication"
+      ],
+      "job_types": [
+        "Internship"
+      ],
+      "location": "Berlin",
+      "created_at": 1788904839
+    },
+    {
+      "slug": "sales-customer-success-manager-berlin-291940",
+      "company_name": "yannick.digital GmbH",
+      "title": "Sales & Customer Success Manager (m/w/d)",
+      "description": "<p>Wir unterst\u00fctzen Versicherungsmakler dabei, ihre Unternehmen weiterzuentwickeln \u2013 mit einem besonderen Fokus auf Digitalisierung, k\u00fcnstliche Intelligenz, effiziente Prozesse und moderne Organisatio",
+      "remote": true,
+      "url": "https://www.arbeitnow.com/jobs/companies/yannickdigital-gmbh/sales-customer-success-manager-berlin-291940",
+      "tags": [
+        "Remote",
+        "Consulting",
+        "Engineering"
+      ],
+      "job_types": [
+        "berufserfahren"
+      ],
+      "location": "Berlin",
+      "created_at": 1788904838
+    },
+    {
+      "slug": "lead-engineer-b2b-saas-industrieplattform-leipzig-202498",
+      "company_name": "TOOLPLACE GmbH",
+      "title": "Lead Engineer (m/w/d) -  B2B-SaaS & Industrieplattform",
+      "description": "<p>Bei TOOLPLACE digitalisierst Du die Angebots- und Beschaffungsprozesse in der Kunststoffspritzguss- und Werkzeugbau-Branche. Unsere B2B-Plattform verbindet OEMs, Tier\u20111/Tier\u20112-Zulieferer, Spritzgie",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/toolplace-gmbh/lead-engineer-b2b-saas-industrieplattform-leipzig-202498",
+      "tags": [
+        "Software Development"
+      ],
+      "job_types": [
+        "teamleitung"
+      ],
+      "location": "Leipzig",
+      "created_at": 1788901224
+    },
+    {
+      "slug": "business-development-team-lead-b2b-saas-berlin-hybrid-392794",
+      "company_name": "pplwise",
+      "title": "Business Development Team Lead (m/w/d) | B2B SaaS | Berlin | Hybrid",
+      "description": "<h1>Business Development Team Lead (m/w/d)</h1><p style=\"min-height:1.5em\"><strong>B2B SaaS | Berlin | Leadership &amp; Outbound Sales</strong></p><p style=\"min-height:1.5em\">F\u00fcr ein stark wachsendes,",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/pplwise/business-development-team-lead-b2b-saas-berlin-hybrid-392794",
+      "tags": [
+        "\ud83e\udd29 Work with our clients"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "Berlin",
+      "created_at": 1788900013
+    }
+  ],
+  "links": {
+    "first": "https://www.arbeitnow.com/api/job-board-api?page=1",
+    "last": null,
+    "prev": null,
+    "next": "https://www.arbeitnow.com/api/job-board-api?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "current_page_url": "https://www.arbeitnow.com/api/job-board-api?page=1",
+    "from": 1,
+    "path": "https://www.arbeitnow.com/api/job-board-api",
+    "per_page": 250,
+    "to": 250,
+    "terms": "This is a free public API for jobs, please do not abuse. I would appreciate linking back to the site. By using the API, you agree to the terms of service present on Arbeitnow.com",
+    "info": "Jobs are updated every hour and order by the `created_at` timestamp. Use `?page=` to paginate. Read more information here: https://www.arbeitnow.com/blog/job-board-api"
+  }
+}

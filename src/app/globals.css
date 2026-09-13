@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+/**
+ * Design tokens.
+ *
+ * A restrained neutral palette with one accent, plus a dedicated scale for
+ * match quality — score is the primary signal in this product, so it gets real
+ * semantic colours rather than borrowed status colours.
+ */
+:root {
+  --background: oklch(0.99 0.002 250);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.975 0.003 250);
+  --foreground: oklch(0.19 0.01 260);
+  --muted-foreground: oklch(0.52 0.012 260);
+  --subtle-foreground: oklch(0.63 0.01 260);
+  --border: oklch(0.92 0.004 260);
+  --border-strong: oklch(0.86 0.006 260);
+
+  --accent: oklch(0.52 0.17 265);
+  --accent-hover: oklch(0.46 0.17 265);
+  --accent-soft: oklch(0.955 0.02 265);
+  --accent-foreground: oklch(1 0 0);
+
+  /* Match quality. Deliberately not red/green pass-fail: a "stretch" is not
+     a failure, and a low score is information, not an error. */
+  --score-exceptional: oklch(0.55 0.15 155);
+  --score-strong: oklch(0.58 0.13 175);
+  --score-worth: oklch(0.62 0.13 240);
+  --score-stretch: oklch(0.68 0.13 75);
+  --score-skip: oklch(0.62 0.02 260);
+
+  --eligible: oklch(0.55 0.14 155);
+  --unclear: oklch(0.68 0.13 75);
+  --ineligible: oklch(0.58 0.17 25);
+
+  --ring: oklch(0.52 0.17 265 / 0.4);
+  --radius: 0.625rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.16 0.008 265);
+    --surface: oklch(0.195 0.009 265);
+    --surface-muted: oklch(0.225 0.009 265);
+    --foreground: oklch(0.95 0.005 260);
+    --muted-foreground: oklch(0.68 0.012 260);
+    --subtle-foreground: oklch(0.56 0.012 260);
+    --border: oklch(0.28 0.01 265);
+    --border-strong: oklch(0.36 0.012 265);
+
+    --accent: oklch(0.66 0.16 265);
+    --accent-hover: oklch(0.72 0.16 265);
+    --accent-soft: oklch(0.28 0.05 265);
+    --accent-foreground: oklch(0.15 0.01 265);
+
+    --score-exceptional: oklch(0.72 0.15 155);
+    --score-strong: oklch(0.74 0.13 175);
+    --score-worth: oklch(0.72 0.13 240);
+    --score-stretch: oklch(0.78 0.13 75);
+    --score-skip: oklch(0.6 0.02 260);
+
+    --eligible: oklch(0.72 0.14 155);
+    --unclear: oklch(0.78 0.13 75);
+    --ineligible: oklch(0.68 0.16 25);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-score-exceptional: var(--score-exceptional);
+  --color-score-strong: var(--score-strong);
+  --color-score-worth: var(--score-worth);
+  --color-score-stretch: var(--score-stretch);
+  --color-score-skip: var(--score-skip);
+
+  --color-eligible: var(--eligible);
+  --color-unclear: var(--unclear);
+  --color-ineligible: var(--ineligible);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Tabular figures keep score columns from shifting as numbers change. */
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Numbers that sit in columns must not jitter between values. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-in {
+  animation: fade-rise 0.24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1788900546817,
+      "tag": "0000_colorful_leo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788904705410,
+      "tag": "0001_overjoyed_maggott",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788907752391,
+      "tag": "0002_left_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1788915954346,
+      "tag": "0003_heavy_thaddeus_ross",
+      "breakpoints": true
+    }
+  ]
+}

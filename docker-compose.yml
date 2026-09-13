@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: jobhunter-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobhunter
+      POSTGRES_PASSWORD: jobhunter
+      POSTGRES_DB: jobhunter
+    ports:
+      # Bound to localhost only. This database holds personal data.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - jobhunter-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobhunter -d jobhunter"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Not used in session 1 — the search pipeline runs synchronously.
+  # Starts being required when the BullMQ worker lands.
+  redis:
+    image: redis:8-alpine
+    container_name: jobhunter-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - jobhunter-redisdata:/data
+    profiles: ["worker"]
+
+volumes:
+  jobhunter-pgdata:
+  jobhunter-redisdata:

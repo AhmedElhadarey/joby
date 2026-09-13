@@ -1,0 +1,1 @@
+ALTER TABLE "search_runs" ADD COLUMN "explanations_reused" integer DEFAULT 0 NOT NULL;

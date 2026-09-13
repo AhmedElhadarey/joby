@@ -1,0 +1,1 @@
+ALTER TABLE "job_sources" ADD COLUMN "is_sample" boolean DEFAULT false NOT NULL;
