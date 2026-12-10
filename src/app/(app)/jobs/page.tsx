@@ -97,7 +97,7 @@ export default function JobsPage() {
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Filter by title or company…"
+          placeholder="Filter by title, company, or location…"
           className="max-w-64"
           aria-label="Filter jobs"
         />

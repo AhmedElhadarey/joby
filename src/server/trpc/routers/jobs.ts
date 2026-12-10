@@ -98,8 +98,21 @@ export const jobsRouter = router({
         .filter((row) => !input.eligibleOnly || row.eligibility === "ELIGIBLE")
         .filter((row) => {
           if (!needle) return true;
+          // Location is part of the search too. "Egypt", "Cairo" and "EMEA"
+          // are the questions this feed is asked most, and the old haystack
+          // was title plus company only.
           const haystack = normalizeTitleText(
-            `${row.opportunity.title} ${row.opportunity.company.displayName}`,
+            [
+              row.opportunity.title,
+              row.opportunity.company.displayName,
+              row.opportunity.city,
+              row.opportunity.country,
+              row.opportunity.locationRaw,
+              row.opportunity.remoteType,
+              row.opportunity.remoteScope,
+            ]
+              .filter(Boolean)
+              .join(" "),
           );
           return haystack.includes(needle);
         })
