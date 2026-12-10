@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SCORING_WEIGHTS, TOTAL_WEIGHT } from "@/config/scoring";
-import { aCandidate, anOpportunity, preferences } from "@/test/builders";
+import { aCandidate, anOpportunity, preferences, skill } from "@/test/builders";
 
 import { detectHardRequirements } from "./hard-requirements";
 import { scoreOpportunity } from "./scorer";
@@ -370,5 +370,132 @@ describe("ranking calibration", () => {
     );
 
     expect(detailed.components.skills).toBeGreaterThan(vague.components.skills);
+  });
+
+  it("treats Fullstack, Full Stack and Full-Stack as one title", () => {
+    // The user's own CV says "Full Stack Engineer"; live feeds write
+    // "Fullstack Developer". A token that never matches is a match that never
+    // happens, and every one of these roles scored as if the candidate were in
+    // a different profession.
+    const candidate = aCandidate({
+      currentRole: "Senior Full Stack Engineer",
+      pastTitles: ["Full Stack Developer"],
+      skills: [
+        skill("React", "PRIMARY", 6),
+        skill("Node.js", "PRIMARY", 6),
+        skill("TypeScript", "PRIMARY", 5),
+      ],
+    });
+
+    const scores = ["Senior Fullstack Developer", "Senior Full Stack Developer", "Senior Full-Stack Developer"].map(
+      (title) =>
+        scoreOpportunity(
+          anOpportunity({
+            title,
+            normalizedTitle: title.toLowerCase(),
+            requiredSkills: ["react", "node.js", "typescript"],
+            preferredSkills: [],
+          }),
+          candidate,
+          preferences({ desiredRoles: ["Full Stack Engineer"] }),
+        ),
+    );
+
+    expect(scores[0].components.experience).toBe(scores[1].components.experience);
+    expect(scores[2].components.experience).toBe(scores[1].components.experience);
+    expect(scores.every((score) => score.overallScore === scores[1].overallScore)).toBe(true);
+  });
+
+  it("matches React.js in a title to a React skill", () => {
+    const result = scoreOpportunity(
+      anOpportunity({
+        title: "Frontend Engineer (React.js / Node.js)",
+        normalizedTitle: "frontend engineer",
+        description: "Build things.",
+        requiredSkills: [],
+        preferredSkills: [],
+      }),
+      aCandidate({
+        currentRole: "Senior Full Stack Engineer",
+        pastTitles: ["Full Stack Developer"],
+        skills: [skill("React", "PRIMARY", 6), skill("Node.js", "PRIMARY", 6)],
+      }),
+      preferences({ desiredRoles: ["Full Stack Engineer"] }),
+    );
+
+    // The title names a skill the candidate holds, so the role is not treated
+    // as a different profession just because "react.js" and "react" differ.
+    expect(result.overallScore).toBeGreaterThan(40);
+  });
+
+  it("does not cap a bare Software Engineer or Tech Lead title as another profession", () => {
+    const candidate = aCandidate({
+      currentRole: "Senior Full Stack Engineer",
+      pastTitles: ["Full Stack Developer"],
+      skills: [skill("React", "PRIMARY", 6), skill("Node.js", "PRIMARY", 6)],
+    });
+    const prefs = preferences({ desiredRoles: ["Full Stack Engineer", "Tech Lead"] });
+
+    for (const title of ["Software Engineer", "Tech Lead"]) {
+      const result = scoreOpportunity(
+        anOpportunity({
+          title,
+          normalizedTitle: title.toLowerCase(),
+          description: "A software role.",
+          requiredSkills: [],
+          preferredSkills: [],
+        }),
+        candidate,
+        prefs,
+      );
+
+      expect(result.overallScore, title).toBeGreaterThan(40);
+    }
+  });
+
+  it("does not let a listing of every peripheral technology erase a core match", () => {
+    // Live full-stack postings list the whole landscape, including stacks the
+    // candidate was never expected to know together. Matching the core three
+    // of five must not read as a 27-point skills fit.
+    const candidate = aCandidate({
+      currentRole: "Senior Full Stack Engineer",
+      pastTitles: ["Full Stack Developer"],
+      skills: [
+        skill("React", "PRIMARY", 6),
+        skill("Node.js", "PRIMARY", 6),
+        skill("SQL", "PRIMARY", 6),
+        skill("TypeScript", "PRIMARY", 5),
+        skill("Next.js", "PRIMARY", 5),
+        skill("JavaScript", "PRIMARY", 6),
+        skill("REST API", "PRIMARY", 6),
+      ],
+    });
+
+    const core = scoreOpportunity(
+      anOpportunity({
+        title: "Senior Full Stack Developer",
+        requiredSkills: ["react", "node.js", "sql", "mongodb", "microservices"],
+        preferredSkills: [],
+      }),
+      candidate,
+      preferences({ desiredRoles: ["Full Stack Engineer"] }),
+    );
+    const dump = scoreOpportunity(
+      anOpportunity({
+        title: "Senior Full Stack Developer",
+        requiredSkills: [
+          "react", "node.js", "sql", "typescript", "next.js", "javascript",
+          "rest api", "go", "java", "python", "ruby", "rust", "kotlin",
+          "swift", "php", "angular", "vue.js", "docker", "kubernetes", "aws",
+          "gcp", "azure",
+        ],
+        preferredSkills: [],
+      }),
+      candidate,
+      preferences({ desiredRoles: ["Full Stack Engineer"] }),
+    );
+
+    expect(core.components.skills).toBeGreaterThanOrEqual(40);
+    expect(dump.components.skills).toBeGreaterThanOrEqual(45);
   });
 });

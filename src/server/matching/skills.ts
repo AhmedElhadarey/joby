@@ -235,6 +235,14 @@ export function expandSkillPhrase(raw: string): string[] {
  * the corpus below the display threshold.
  */
 const TITLE_EXPANSIONS: Array<[RegExp, string]> = [
+  // Spelling variants are not different roles. Live feeds write all three
+  // forms for the same job, and a title that cannot be compared is a title
+  // that never counts as evidence. These run before the short abbreviations
+  // below, or "Dev Ops" would be taken apart as "dev" and "ops" first.
+  [/\bfull[- ]?stack\b/gi, "full stack"],
+  [/\bfront[- ]?end\b/gi, "front end"],
+  [/\bback[- ]?end\b/gi, "back end"],
+  [/\bdev[- ]?ops\b/gi, "dev ops"],
   [/\bqa\b/gi, "quality assurance"],
   [/\bqc\b/gi, "quality control"],
   [/\bsdet\b/gi, "software development engineer in test"],
@@ -257,6 +265,21 @@ export function expandTitle(title: string): string {
 }
 
 /**
+ * Title text reduced to comparable words.
+ *
+ * The feed's search box compared raw strings, so typing "fullstack" matched
+ * only titles spelled that way and silently skipped "Full Stack" and
+ * "Full-Stack" — the same role written three ways. Expansion plus punctuation
+ * folding makes all three one query.
+ */
+export function normalizeTitleText(value: string): string {
+  return expandTitle(value.toLowerCase())
+    .replace(/[^a-z0-9+#.]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * Title words that say nothing about what a job is.
  *
  * "Senior Test Engineer" and "Test" share a token, and "Chief Steward" and
@@ -271,6 +294,7 @@ const GENERIC_TITLE_TOKENS = new Set([
   "test", "tester", "testing", "remote", "hybrid", "onsite", "contract",
   "full", "time", "part", "intern", "internship", "graduate", "expert",
   "professional", "team", "software", "technical", "tech", "it", "and", "of",
+  "independent", "freelance", "contractor",
   "the", "for", "with", "in", "at", "a", "an", "de", "der", "die", "das",
   "und", "m", "w", "d", "f", "x",
 ]);

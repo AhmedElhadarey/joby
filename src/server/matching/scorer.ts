@@ -19,7 +19,12 @@ import {
   evaluateHardRequirements,
   type HardRequirementResult,
 } from "./hard-requirements";
-import { displaySkill, expandTitle, meaningfulTitleTokens } from "./skills";
+import {
+  displaySkill,
+  expandTitle,
+  meaningfulTitleTokens,
+  normalizeSkill,
+} from "./skills";
 
 export type ComponentScores = Record<ScoreComponent, number>;
 
@@ -178,6 +183,14 @@ export function scoreOpportunity(
 const IRRELEVANT_SCORE_CAP = 40;
 
 /**
+ * Nouns that make a bare title an engineering title even when every other word
+ * is generic. Deliberately narrow: "Test Analyst" and "IT Manager" are generic
+ * too, and must not clear the relevance gate on the strength of a noun alone.
+ */
+const ROLE_NOUN =
+  /\b(engineer|engineering|developer|development|programmer|software|tech(nical)? lead)\b/i;
+
+/**
  * Is there any evidence this posting is about the candidate's kind of work?
  *
  * Deliberately generous — one shared skill, or one meaningful word shared with
@@ -204,13 +217,24 @@ function relevanceStrength(
 
   // A skill the candidate holds, named in the title — "Salesforce Consultant"
   // for someone whose CV is Salesforce work. As strong a signal as a role name.
+  // Canonicalised first so "React.js" in a title matches a React skill.
+  const postingSkills = new Set([...posting].map((token) => normalizeSkill(token)));
   const skillInTitle = candidate.skills.some((skill) =>
-    skill.normalized.split(/\s+/).every((word) => posting.has(word)),
+    skill.normalized
+      .split(/\s+/)
+      .every((word) => posting.has(word) || postingSkills.has(word)),
   );
 
   // The title says this is the candidate's kind of work. Nothing to discount:
   // a thin description is uninformative, not irrelevant.
   if (titleOverlap || skillInTitle) return 1;
+
+  // A title made only of generic role words — "Software Engineer", "Senior
+  // Developer" — says nothing about a different profession. Treat silence as
+  // uninformative rather than as evidence the candidate is off-field, or a
+  // generic engineering title can never clear the gate. A one-word junk title
+  // like "Test" still needs a role noun to qualify.
+  if (posting.size === 0 && ROLE_NOUN.test(opportunity.title)) return 0.8;
 
   const matched = skills.strong.length + skills.partial.length;
   if (matched === 0) return 0;
@@ -223,6 +247,17 @@ function relevanceStrength(
 /* -------------------------------------------------------------------------- */
 /* Components                                                                 */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * How many stated requirements can be *counted*.
+ *
+ * Live feeds routinely list a whole technology landscape — one full-stack
+ * posting named 24 required skills, including every language its clients might
+ * use. No real applicant meets that list, and dividing by the raw count turns
+ * a good core match into a single-digit score. Beyond a dozen, the list is a
+ * keyword dump rather than a hiring bar, so the extras stop lowering coverage.
+ */
+const MAX_COUNTED_REQUIRED_SKILLS = 12;
 
 interface SkillsScore {
   score: number;
@@ -273,7 +308,9 @@ function scoreSkills(
   }
 
   const requiredCoverage =
-    required.length > 0 ? requiredHits / required.length : 1;
+    required.length > 0
+      ? Math.min(1, requiredHits / Math.min(required.length, MAX_COUNTED_REQUIRED_SKILLS))
+      : 1;
   const preferredCoverage =
     preferred.length > 0 ? preferredHits / preferred.length : 0;
 
@@ -288,13 +325,16 @@ function scoreSkills(
    * would beat matching 7 of 11, even though the second is far better evidence.
    * Scale toward the full score as the number of *matched* requirements grows,
    * so a detailed posting the candidate largely meets outranks a thin one.
+   *
+   * Kept deliberately gentle. A live full-stack feed made the earlier floor
+   * visible: React + Node + SQL against a posting that also listed MongoDB and
+   * microservices scored 27, because the same shortfall was counted twice —
+   * once in coverage and again in the confidence multiplier. One incidental
+   * hit is still weak evidence (0.71), but a candidate who matches the core of
+   * a stack is not a bad fit just because the posting names every peripheral.
    */
   const matched = requiredHits + preferredHits;
-  // A live feed made the old curve's floor visible: one incidental hit — "SQL"
-  // in a fraud-investigator posting — reached 0.625 and scored the same as a
-  // QA role with six matched skills. One match is weak evidence and the curve
-  // now says so, reaching full confidence at eight.
-  const confidence = Math.min(1, 0.25 + matched * 0.095);
+  const confidence = Math.min(1, 0.65 + matched * 0.06);
   const score = rawScore * confidence;
 
   return {
@@ -359,8 +399,11 @@ function scoreSeniority(
     return { score: 45, concerns };
   }
   if (distance === -1) {
+    // One level down is a real trade-off, not a disqualifier. The old 55 made
+    // every senior role a near-skip for a lead candidate who explicitly asked
+    // for full-stack engineering roles.
     concerns.push("This role is a step below your current level.");
-    return { score: 55, concerns };
+    return { score: 60, concerns };
   }
   concerns.push(
     "This role is significantly more junior than your current level.",
@@ -435,12 +478,71 @@ function scoreCareerGrowth(
   if (distance === 0) return { score: 70 };
   if (distance === 2) return { score: 65 };
   if (distance > 2) return { score: 40 };
-  return { score: 20 };
+  // A lead applying to senior is a deliberate lateral-ish move, not the same
+  // as applying two levels down. The old 20 treated both alike and kept the
+  // ordinary senior roles a lead actually targets below the display threshold.
+  if (distance === -1) return { score: 45 };
+  return { score: 25 };
 }
 
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * A coarse specialty for a title, so "Full Stack" and "Front End" can be
+ * recognised as neighbouring work rather than unrelated strings.
+ *
+ * This only feeds experience similarity and only when no word overlaps; the
+ * relevance gate has its own rules and is deliberately stricter.
+ */
+type TitleFamily =
+  | "fullstack" | "frontend" | "backend" | "software" | "qa" | "data"
+  | "devops" | "mobile" | "design" | "product" | "sales" | "marketing"
+  | "support";
+
+function titleFamily(title: string): TitleFamily | null {
+  const text = expandTitle(title).toLowerCase();
+  if (/\bfull stack\b/.test(text)) return "fullstack";
+  if (/\bfront end\b/.test(text)) return "frontend";
+  if (/\bback end\b/.test(text)) return "backend";
+  if (/\b(dev ops|site reliability|\bsre\b|platform|infrastructure|cloud)\b/.test(text)) {
+    return "devops";
+  }
+  if (/\b(quality assurance|quality control|\bqa\b|\bqc\b|\bsdet\b|test(ing)? (engineer|automation))\b/.test(text)) {
+    return "qa";
+  }
+  if (/\b(data|machine learning|\bml\b|analytics)\b/.test(text)) return "data";
+  if (/\b(mobile|android|ios)\b/.test(text)) return "mobile";
+  if (/\b(designer|design|user experience|user interface|\bux\b|\bui\b)\b/.test(text)) {
+    return "design";
+  }
+  if (/\b(product manager|product owner|product)\b/.test(text)) return "product";
+  if (/\b(sales|account executive|business development|go[- ]to[- ]market)\b/.test(text)) {
+    return "sales";
+  }
+  if (/\b(marketing|growth|content|copywriter|seo|social media)\b/.test(text)) {
+    return "marketing";
+  }
+  if (/\b(support|success|customer happiness|help desk)\b/.test(text)) {
+    return "support";
+  }
+  if (/\b(software|developer|programmer|web|application|tech(nical)? lead)\b/.test(text)) {
+    return "software";
+  }
+  return null;
+}
+
+const ADJACENT_FAMILIES: Partial<Record<TitleFamily, TitleFamily[]>> = {
+  fullstack: ["frontend", "backend", "software"],
+  frontend: ["fullstack", "software"],
+  backend: ["fullstack", "software"],
+  software: ["fullstack", "frontend", "backend", "qa", "data", "devops", "mobile"],
+  qa: ["software"],
+  data: ["software"],
+  devops: ["software"],
+  mobile: ["software"],
+};
 
 function titleSimilarity(
   opportunity: OpportunityView,
@@ -449,11 +551,11 @@ function titleSimilarity(
   const jobTokens = new Set(tokenizeTitle(expandTitle(opportunity.title)));
   if (jobTokens.size === 0) return 0;
 
-  let best = 0;
   const titles = [candidate.currentRole, ...candidate.pastTitles].filter(
     (t): t is string => Boolean(t),
   );
 
+  let best = 0;
   for (const title of titles) {
     const tokens = tokenizeTitle(expandTitle(title));
     if (tokens.length === 0) continue;
@@ -462,7 +564,24 @@ function titleSimilarity(
     // is a strong signal, and so is the reverse.
     best = Math.max(best, hits / Math.min(jobTokens.size, tokens.length));
   }
-  return Math.min(1, best);
+  if (best > 0) return Math.min(1, best);
+
+  // No shared word, but the same corner of software. A full-stack engineer is
+  // a credible front-end or back-end applicant; treating those as unrelated
+  // titles threw away the experience component on exactly the roles they target.
+  const jobFamily = titleFamily(opportunity.title);
+  if (!jobFamily) return 0;
+  for (const title of titles) {
+    const candidateFamily = titleFamily(title);
+    if (
+      candidateFamily &&
+      (ADJACENT_FAMILIES[jobFamily]?.includes(candidateFamily) ||
+        ADJACENT_FAMILIES[candidateFamily]?.includes(jobFamily))
+    ) {
+      return 0.6;
+    }
+  }
+  return 0;
 }
 
 const TITLE_NOISE = new Set([
@@ -475,7 +594,10 @@ function tokenizeTitle(title: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9+#./\s-]/g, " ")
     .split(/\s+/)
-    .filter((t) => t.length > 1 && !TITLE_NOISE.has(t));
+    .filter((t) => t.length > 1 && !TITLE_NOISE.has(t))
+    // "React.js" and "React" are the same word in a title; so are "Node" and
+    // "Node.js". The synonym table already knows that for skills.
+    .map((token) => normalizeSkill(token));
 }
 
 function belowSalaryFloor(

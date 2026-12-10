@@ -150,4 +150,38 @@ describe("evaluateHardRequirements", () => {
     expect(result.penalty).toBeGreaterThan(0);
     expect(result.excluded).toBe(false);
   });
+
+  it("does not exclude a no-sponsorship role from a candidate who needs no sponsorship", () => {
+    // Found on a live full-stack feed: "We do not provide visa assistance"
+    // names no country, so the old rule compared the candidate's country with
+    // an empty string and excluded everyone, including candidates who are
+    // already authorised and need nothing.
+    const result = evaluateHardRequirements(
+      anOpportunity({
+        requirements: detectHardRequirements(
+          "We do not provide visa assistance, and our cooperation model does not include benefits.",
+        ),
+      }),
+      aCandidate({ country: "EG" }),
+      preferences({ requiresVisaSponsorship: false }),
+    );
+
+    expect(result.excluded).toBe(false);
+    expect(result.verdicts[0].met).toBe(true);
+  });
+
+  it("excludes a no-sponsorship role from a candidate who needs sponsorship", () => {
+    const result = evaluateHardRequirements(
+      anOpportunity({
+        requirements: detectHardRequirements(
+          "We do not offer visa sponsorship or assistance.",
+        ),
+      }),
+      aCandidate({ country: "EG" }),
+      preferences({ requiresVisaSponsorship: true }),
+    );
+
+    expect(result.excluded).toBe(true);
+    expect(result.verdicts[0].met).toBe(false);
+  });
 });

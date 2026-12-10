@@ -59,8 +59,17 @@ function identityKeys(posting: NormalizedPosting): Array<{
     matchedBy: "content-hash",
   });
 
+  /**
+   * Country is not identity for a remote role. Aggregators describe the same
+   * remote job as "Worldwide" on one feed and a list of allowed countries on
+   * another; parseLocation then reads a country from that list, and the pair
+   * never merges. Two copies of one role, one of them wrongly ineligible, is
+   * exactly the duplicate this rule exists to catch.
+   */
+  const locationKey =
+    posting.remoteType === "REMOTE" ? "remote" : (posting.country ?? "");
   keys.push({
-    key: `ct:${posting.normalizedCompanyName}|${posting.normalizedTitle}|${posting.country ?? ""}`,
+    key: `ct:${posting.normalizedCompanyName}|${posting.normalizedTitle}|${locationKey}`,
     matchedBy: "company-title",
   });
 

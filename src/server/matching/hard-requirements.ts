@@ -158,6 +158,26 @@ function evaluateOne(
 
     case "WORK_AUTHORIZATION": {
       const required = String(requirement.parameters.country ?? "").toUpperCase();
+
+      /**
+       * "We do not sponsor visas" names no country. That is a statement about
+       * sponsorship, not about where the candidate lives, and it only rules
+       * out someone who actually needs sponsorship. Requiring a country match
+       * here excluded every candidate — including one who needs none — from
+       * roles that merely said they do not sponsor.
+       */
+      if (!required) {
+        const met = !preferences.requiresVisaSponsorship;
+        return {
+          requirement,
+          met,
+          disqualifying,
+          explanation: met
+            ? "This role does not sponsor visas, but you do not need sponsorship."
+            : "This role does not sponsor visas, and you need sponsorship.",
+        };
+      }
+
       const met =
         !preferences.requiresVisaSponsorship && candidateCountry === required;
       return {
@@ -166,7 +186,7 @@ function evaluateOne(
         disqualifying,
         explanation: met
           ? `You are authorised to work in ${required}.`
-          : `This role requires existing work authorisation in ${required || "the hiring country"} without sponsorship.`,
+          : `This role requires existing work authorisation in ${required} without sponsorship.`,
       };
     }
 

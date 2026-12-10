@@ -6,6 +6,7 @@ import {
   expandTitle,
   isKnownSkill,
   normalizeSkill,
+  normalizeTitleText,
 } from "./skills";
 
 describe("normalizeSkill", () => {
@@ -80,6 +81,17 @@ describe("expandTitle", () => {
   it("expands abbreviations so titles compare", () => {
     expect(expandTitle("Senior QA Engineer")).toMatch(/quality assurance/i);
     expect(expandTitle("SDET")).toMatch(/software development engineer in test/i);
+  });
+});
+
+describe("normalizeTitleText", () => {
+  it("folds the spellings of one role into one search string", () => {
+    // The feed search used raw substrings, so searching "fullstack" missed
+    // "Full Stack" and "Full-Stack" and made the feed look nearly empty.
+    expect(normalizeTitleText("Fullstack Developer")).toBe("full stack developer");
+    expect(normalizeTitleText("Full Stack Developer")).toBe("full stack developer");
+    expect(normalizeTitleText("Full-Stack Developer")).toBe("full stack developer");
+    expect(normalizeTitleText("Frontend Engineer")).toBe("front end engineer");
   });
 });
 

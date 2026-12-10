@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { schema } from "@/server/db/client";
 import { getCurrentProfileId } from "@/server/db/repository";
+import { normalizeTitleText } from "@/server/matching/skills";
 import { runSearch } from "@/server/services/search";
 
 import { router, userProcedure } from "../init";
@@ -86,7 +87,10 @@ export const jobsRouter = router({
         },
       });
 
-      const needle = input.search?.trim().toLowerCase();
+      // "fullstack", "full stack" and "full-stack" are the same search. The
+      // raw substring check matched only the spelling the user happened to
+      // type, which made a healthy feed look like it had one job.
+      const needle = input.search ? normalizeTitleText(input.search.trim()) : "";
 
       const items = rows
         .filter((row) => input.includeRejected || !rejected.has(row.opportunityId))
@@ -94,8 +98,9 @@ export const jobsRouter = router({
         .filter((row) => !input.eligibleOnly || row.eligibility === "ELIGIBLE")
         .filter((row) => {
           if (!needle) return true;
-          const haystack =
-            `${row.opportunity.title} ${row.opportunity.company.displayName}`.toLowerCase();
+          const haystack = normalizeTitleText(
+            `${row.opportunity.title} ${row.opportunity.company.displayName}`,
+          );
           return haystack.includes(needle);
         })
         .slice(0, input.limit)

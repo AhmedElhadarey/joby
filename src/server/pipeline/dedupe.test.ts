@@ -61,6 +61,38 @@ describe("deduplication", () => {
     expect(new Set(companies).size).toBeGreaterThan(5);
   });
 
+  it("merges a remote role whose sources describe eligibility differently", () => {
+    // The same Lemon.io role arrived from WWR as "Anywhere in the World" and
+    // from Remotive as "LATAM, Europe, USA, Canada, APAC". Both are remote, and
+    // the differing location field is not a different opening.
+    const base = {
+      sourceId: "wwr",
+      externalId: "lemon-1",
+      sourceUrl: "https://weworkremotely.com/remote-jobs/lemon-1",
+      title: "Senior React Full-stack Developer",
+      description: "React and Node.js across client projects.",
+      companyName: "Lemon.io",
+      locationRaw: "Anywhere in the World",
+      remoteHint: true,
+    };
+    const viaRemotive = {
+      ...base,
+      sourceId: "remotive",
+      externalId: "lemon-2",
+      sourceUrl: "https://remotive.com/remote-jobs/lemon-2",
+      description: "React and Node.js across client projects, with clients in LATAM and Europe.",
+      locationRaw: "LATAM, Europe, USA, Canada, APAC",
+    };
+
+    const groups = groupPostings(
+      [base, viaRemotive].map(normalizePosting),
+      { sourcePriority: { wwr: 20, remotive: 20 } },
+    );
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].postings).toHaveLength(2);
+  });
+
   it("merges transitively across different identity signals", () => {
     // A shares an ATS id with B; B shares a content hash with C. All three are
     // one role, which pairwise comparison would miss.
