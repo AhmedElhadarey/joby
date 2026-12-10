@@ -50,6 +50,11 @@ describe("normalizeCompanyName", () => {
       normalizeCompanyName("Northwind Software"),
     );
     expect(normalizeCompanyName("Lindwurm Digital GmbH")).toBe("lindwurm digital");
+    // Staffing firms often arrive as "Proxify" on one feed and "Proxify AB"
+    // on another; without the suffix they are two copies of the same role.
+    expect(normalizeCompanyName("Proxify AB")).toBe(
+      normalizeCompanyName("Proxify"),
+    );
   });
 });
 

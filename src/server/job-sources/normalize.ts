@@ -187,7 +187,7 @@ export function normalizeTitle(title: string): string {
 }
 
 const COMPANY_SUFFIXES =
-  /\b(inc|llc|ltd|limited|gmbh|bv|nv|sa|sas|srl|plc|corp|corporation|co|company|holdings|group|technologies|technology|labs|software|solutions)\b\.?/gi;
+  /\b(inc|llc|ltd|limited|gmbh|ag|ab|bv|nv|sa|sas|sarl|srl|plc|corp|corporation|co|company|aps|oy|oyj|pte|pty|holdings|group|technologies|technology|labs|software|solutions)\b\.?/gi;
 
 export function normalizeCompanyName(name: string): string {
   return name
