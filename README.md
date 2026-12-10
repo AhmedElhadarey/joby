@@ -214,7 +214,7 @@ annotated template.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `JOB_SOURCES` | `arbeitnow,remoteok,wwr,remotive,himalayas,watchlist,linkedin` | Comma-separated list of sources to run. Also available: `adzuna`, `fixture` |
+| `JOB_SOURCES` | `arbeitnow,remoteok,wwr,remotive,himalayas,workingnomads,watchlist,linkedin` | Comma-separated list of sources to run. Also available: `adzuna`, `fixture` |
 | `JOB_SOURCE_USER_AGENT` | `JobHunterAI/0.1 (personal job search; +http://localhost:3100)` | Sent to every job board. Replace the URL with `https://github.com/AhmedElhadarey/joby` so boards can see what the tool is |
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | — | Free keys from [developer.adzuna.com](https://developer.adzuna.com). Blank disables the source |
 
@@ -615,6 +615,7 @@ per-company lookups keyed on a board token you must already have. Probed:
 | We Work Remotely | `wwr` | RSS, all categories | States eligibility in `<region>`. ~90/run |
 | Remotive | `remotive` | Full dump, no key | States eligibility per role. ~20/run |
 | Himalayas | `himalayas` | Paged dump, no key | States allowed countries, and has an expiry date. ~160/run |
+| Working Nomads | `workingnomads` | Full dump, no key | Global remote feed; eligibility wording in `location`. ~40/run |
 | Greenhouse / Lever / Ashby | `watchlist` | Per company board | Driven by the boards you name in `/settings` |
 | LinkedIn | `linkedin` | Your own job-alert emails | Needs `LINKEDIN_ALERTS_DIR` or `LINKEDIN_IMAP_*`; skipped without them |
 | Adzuna | `adzuna` | Keyword + location search | Needs `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`; skipped silently without them |
@@ -833,6 +834,6 @@ Issues and pull requests are welcome.
 
 [MIT](./LICENSE) © 2026 Ahmed Samer
 
-Job listings belong to their publishers. RemoteOK, Remotive and Arbeitnow
-require attribution, which the app renders on each job card — keep it if you
-fork.
+Job listings belong to their publishers. RemoteOK, Remotive, Arbeitnow and
+Working Nomads require attribution, which the app renders on each job card —
+keep it if you fork.
