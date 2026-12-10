@@ -115,7 +115,7 @@ export default function DashboardPage() {
               href="/jobs"
               className="text-xs font-medium text-accent hover:underline"
             >
-              See all
+              See all{feed.data ? ` ${feed.data.totalBeforeFilters}` : ""}
             </Link>
           </CardHeader>
           <CardBody className="pt-0">
