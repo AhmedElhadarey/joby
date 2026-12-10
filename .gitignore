@@ -45,5 +45,8 @@ next-env.d.ts
 /uploads
 /cv
 
+# Saved LinkedIn alert emails contain job-search history.
+/linkedin-alerts
+
 # Local ticket files for agent runs.
 /.scratch

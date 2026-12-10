@@ -11,6 +11,7 @@ import { createLinkedInAlertsSource } from "./linkedin-alerts";
 import { RemoteOkSource } from "./remoteok";
 import { RemotiveSource } from "./remotive";
 import { WeWorkRemotelySource } from "./wwr";
+import { WorkingNomadsSource } from "./workingnomads";
 import type { JobSource } from "./types";
 
 /** A company board to poll, as stored on the watchlist. */
@@ -65,6 +66,9 @@ export function createSources(watchlist: WatchlistBoard[] = []): JobSource[] {
         break;
       case "himalayas":
         sources.push(new HimalayasSource());
+        break;
+      case "workingnomads":
+        sources.push(new WorkingNomadsSource());
         break;
       case "linkedin": {
         const linkedin = createLinkedInAlertsSource();

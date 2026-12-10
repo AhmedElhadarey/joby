@@ -32,7 +32,8 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) =>
-      (v ?? "arbeitnow,remoteok,wwr,remotive,himalayas,watchlist,linkedin")
+      (v ??
+        "arbeitnow,remoteok,wwr,remotive,himalayas,workingnomads,watchlist,linkedin")
         .split(",")
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean),
