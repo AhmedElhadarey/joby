@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isOpenCodeModelSpec } from "./ai/model-spec";
+
 /**
  * Server-only environment. Importing this from a client component is a build
  * error by design — these values must never reach the browser.
@@ -15,7 +17,9 @@ const EnvSchema = z.object({
     .string()
     .min(1)
     .default("postgresql://jobhunter:jobhunter@127.0.0.1:5433/jobhunter"),
-  AI_PROVIDER: z.enum(["claude-cli", "anthropic", "fixture"]).default("claude-cli"),
+  AI_PROVIDER: z
+    .enum(["claude-cli", "anthropic", "fixture", "opencode-cli"])
+    .default("claude-cli"),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("claude-opus-5"),
   UPLOAD_DIR: z.string().default("./uploads"),
@@ -54,8 +58,12 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
-function loadEnv(): Env {
-  const parsed = EnvSchema.safeParse(process.env);
+/**
+ * Pure so the startup rules can be tested against a plain object, without
+ * mutating process.env or re-importing the module for its side effect.
+ */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
     const issues = parsed.error.issues
       .map((i) => `  ${i.path.join(".")}: ${i.message}`)
@@ -72,7 +80,19 @@ function loadEnv(): Env {
         'Set the key, or use AI_PROVIDER="claude-cli" for local development.',
     );
   }
+
+  // The OpenCode CLI takes one `-m provider/model#variant` string, not a bare
+  // model name. Catch it here rather than at the first call, where it would
+  // surface as a non-zero exit halfway through a run.
+  if (env.AI_PROVIDER === "opencode-cli" && !isOpenCodeModelSpec(env.AI_MODEL)) {
+    throw new Error(
+      `AI_PROVIDER is "opencode-cli" but AI_MODEL is ${JSON.stringify(env.AI_MODEL)}, ` +
+        'which is not an OpenCode model spec. Set AI_MODEL to "provider/model" with an ' +
+        'optional "#variant" suffix, containing no whitespace or quotes — for example ' +
+        '"opencode-go/deepseek-v4.1-flash".',
+    );
+  }
   return env;
 }
 
-export const env = loadEnv();
+export const env = parseEnv(process.env);

@@ -3,6 +3,7 @@ import { env } from "@/server/env";
 import { AnthropicProvider } from "./providers/anthropic";
 import { ClaudeCliProvider } from "./providers/claude-cli";
 import { FixtureAIProvider } from "./providers/fixture";
+import { OpenCodeCliProvider } from "./providers/opencode-cli";
 import type { AIProvider } from "./types";
 
 export * from "./types";
@@ -21,6 +22,10 @@ export function getAIProvider(): AIProvider {
       break;
     case "fixture":
       cached = new FixtureAIProvider();
+      break;
+    case "opencode-cli":
+      // env.ts has already refused to start with a bare model name.
+      cached = new OpenCodeCliProvider(env.AI_MODEL);
       break;
     case "claude-cli":
     default:
