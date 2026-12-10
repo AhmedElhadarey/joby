@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1796893444496,"sessionID":"ses_da0cdfdc9ffeADOBxZS8nbHZqD","part":{"type":"step-start"}}
+{"type":"step_finish","timestamp":1796893444817,"sessionID":"ses_da0cdfdc9ffeADOBxZS8nbHZqD","part":{"type":"step-finish","reason":"stop","cost":0,"tokens":{"input":646,"output":0,"reasoning":0,"cache":{"read":0,"write":0}}}}

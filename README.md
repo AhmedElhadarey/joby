@@ -47,7 +47,7 @@ gaps — without inventing anything about your experience.
 | [Node.js](https://nodejs.org) | **20.9 or newer** (24 LTS recommended) | Next.js 16 requires ≥ 20.9 |
 | [pnpm](https://pnpm.io) | **12.3.4** | Pinned in `package.json` → `packageManager` |
 | [Docker](https://www.docker.com/products/docker-desktop/) with Compose | any current | Runs Postgres 17. Any Postgres 17 you already have works too |
-| An AI provider | — | **One of:** a Claude subscription with [Claude Code](https://claude.com/claude-code) installed, **or** an [Anthropic API key](https://console.anthropic.com) |
+| An AI provider | — | **One of:** a Claude subscription with [Claude Code](https://claude.com/claude-code) installed, an [Anthropic API key](https://console.anthropic.com), **or** an [OpenCode](https://opencode.ai) login |
 | Git | any | To clone the repo |
 
 Free ports needed: **3100** (the app) and **5433** (Postgres). These are
@@ -132,8 +132,23 @@ ANTHROPIC_API_KEY="sk-ant-..."
 
 The app refuses to start if `anthropic` is selected without a key.
 
-`AI_MODEL` defaults to `claude-opus-5`. Change it in both files to use another
-Claude model.
+**Option C — an existing OpenCode login (no API key)**
+
+Install [OpenCode](https://opencode.ai) and sign in once, so the `opencode`
+command can run with the providers you have already configured. Then:
+
+```bash
+AI_PROVIDER="opencode-cli"
+AI_MODEL="opencode-go/deepseek-v4.1-flash"
+```
+
+`AI_MODEL` for this provider is `provider/model`, optionally with a `#variant`
+suffix — not a bare model name. The app refuses to start if the shape is wrong.
+Like Option A, every call starts one `opencode` subprocess: development only,
+not for a server.
+
+For Options A and B, `AI_MODEL` defaults to `claude-opus-5`. Change it in both
+files to use another Claude model.
 
 ### 5. Start the database
 
@@ -189,9 +204,9 @@ annotated template.
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `postgresql://jobhunter:jobhunter@127.0.0.1:5433/jobhunter` | Postgres connection. Point it at any Postgres 17 |
-| `AI_PROVIDER` | `claude-cli` | `claude-cli` · `anthropic` · `fixture` (tests only — recorded responses, no network) |
+| `AI_PROVIDER` | `claude-cli` | `claude-cli` · `anthropic` · `fixture` (tests only — recorded responses, no network) · `opencode-cli` (development only) |
 | `ANTHROPIC_API_KEY` | — | Required when `AI_PROVIDER=anthropic` |
-| `AI_MODEL` | `claude-opus-5` | Claude model used for every call |
+| `AI_MODEL` | `claude-opus-5` | Claude model for `claude-cli` / `anthropic`; `provider/model` (optional `#variant`) for `opencode-cli`, e.g. `opencode-go/deepseek-v4.1-flash` |
 | `UPLOAD_DIR` | `./uploads` | Where uploaded CVs are stored. Gitignored |
 | `MAX_UPLOAD_BYTES` | `10485760` (10 MB) | Upload size limit |
 
@@ -343,12 +358,25 @@ Check `claude --version` in that terminal. On Windows see [below](#windows).
 **`claude CLI exited with code 1` / `claude CLI reported an error`**
 Usually not logged in. Run `claude` interactively once and complete the login.
 
+**`could not run the opencode CLI (...). Install OpenCode and put it on PATH, or set AI_PROVIDER="claude-cli".`**
+The `opencode` command is not on the `PATH` of the terminal that started the app.
+Check `opencode --version` in that terminal.
+
+**`opencode CLI exited with code 1`**
+Usually not logged in, or `AI_MODEL` names a model that login cannot run. Run
+`opencode auth login` once, then `opencode models` to check the name.
+
+**`AI_PROVIDER is "opencode-cli" but AI_MODEL is "..."`**
+`AI_MODEL` must be `provider/model`, optionally with a `#variant` suffix — for
+example `opencode-go/deepseek-v4.1-flash`. A bare name like `claude-opus-5` is
+refused at startup.
+
 **`node: .env.local: not found` when seeding**
 You skipped step 3. Both `.env.local` and `.env` must exist.
 
 **`Invalid environment configuration`**
 A value in the env files has the wrong shape — for example `AI_PROVIDER` is not
-one of the three allowed values. The message names the variable.
+an allowed value. The message names the variable.
 
 **Pages return 404 (e.g. `/jobs/<id>`) after running `pnpm build` while `pnpm dev` was open**
 `build` and `dev` share the `.next` folder. Stop the dev server, then start
@@ -424,7 +452,7 @@ src/
 │   └── api/                trpc handler · cv upload (multipart)
 ├── server/
 │   ├── db/                 Drizzle schema, client, repository, seed
-│   ├── ai/                 AIProvider + 3 adapters + prompt assembly
+│   ├── ai/                 AIProvider + 4 adapters + prompt assembly
 │   ├── cv/                 PDF/DOCX extraction · analysis agent · schemas
 │   ├── job-sources/        JobSource interface · normalizer · fixtures
 │   ├── matching/           eligibility · hard requirements · BM25 · scorer
@@ -535,19 +563,27 @@ get. The explanation always states that relocation is required.
 
 ### AI providers
 
-`AIProvider` has three adapters, selected by `AI_PROVIDER`:
+`AIProvider` has four adapters, selected by `AI_PROVIDER`:
 
 | Value | Transport | Use |
 |---|---|---|
 | `claude-cli` | Shells out to the local `claude` CLI | **Personal use on your own machine.** Uses your Claude subscription — no API key |
 | `anthropic` | `@anthropic-ai/sdk` with `ANTHROPIC_API_KEY` | **Servers.** The only one that runs without an interactive login |
+| `opencode-cli` | Shells out to the local `opencode` CLI | **Development only.** Uses an existing OpenCode login — no API key to add here |
 | `fixture` | Recorded responses | Tests. No network, deterministic |
 
-**A Claude subscription cannot authenticate a deployed server.** It authenticates
-a person at a terminal. `ClaudeCliProvider` spawns one subprocess per call and
-cannot run in a container.
+**Neither CLI adapter can authenticate a deployed server.** A login authenticates
+a person at a terminal, not a container. `ClaudeCliProvider` and
+`OpenCodeCliProvider` spawn one subprocess per call and cannot run server-side.
 
-All three return Zod-validated structured output. Invalid output is retried once
+`OpenCodeCliProvider` runs each call in its own throwaway working directory under
+a one-off agent that replaces OpenCode's base prompt and denies every tool. The
+rest of your OpenCode setup — MCP servers, plugins, skills, the agents you use in
+the TUI — has no way to act on a job posting. It also runs a private server per
+call rather than your shared background service, so a timeout cancels the work
+instead of only detaching from it.
+
+All four return Zod-validated structured output. Invalid output is retried once
 with the validation errors fed back, then raises — never silently coerced.
 
 ### Prompt injection
@@ -751,7 +787,7 @@ anyone but you as it stands. Before running it anywhere other than your own
 machine, three things are mandatory:
 
 1. **Add an authentication gate.** See [Security](#security).
-2. **Set `AI_PROVIDER=anthropic` with a Console API key.** The CLI adapter
+2. **Set `AI_PROVIDER=anthropic` with a Console API key.** The CLI adapters
    cannot run server-side.
 3. **Move CV storage off the local filesystem** if running more than one
    instance, or pin uploads to a shared volume.
@@ -781,7 +817,7 @@ Issues and pull requests are welcome.
 1. Read [CONTEXT.md](./CONTEXT.md) first. It is the project glossary, and its
    vocabulary is binding — for example, never name a variable `job`; it is either
    a Posting or an Opportunity.
-2. Read [CLAUDE.md](./CLAUDE.md) for the non-obvious rules, and the ADRs in
+2. Read [AGENTS.md](./AGENTS.md) for the non-obvious rules, and the ADRs in
    [`docs/adr/`](./docs/adr) for the decisions behind them.
 3. The rule that matters most: **never fabricate candidate information.** Every
    claim is `KNOWN`, `INFERRED` or `UNKNOWN`, and only `KNOWN` is stated as fact.

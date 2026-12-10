@@ -44,3 +44,6 @@ next-env.d.ts
 # Uploaded CVs contain personal data.
 /uploads
 /cv
+
+# Local ticket files for agent runs.
+/.scratch
